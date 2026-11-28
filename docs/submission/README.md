@@ -6,7 +6,7 @@ Drafts for the owner's review; no Devpost entry, video upload or bonus eligibili
 |---|---|---|
 | Public reference console | https://manjaria007.github.io/causelens/demo/ | Owner confirmed it opens on November 25, 2026; static reference investigation |
 | Source code | https://github.com/manjaria007/causelens | Implementation and Crew evidence merged in `d57e4b7` |
-| Standalone Crew app | https://github.com/manjaria007/causelens-crew-app | Published installation copy; fresh Mac install and Detective run pending |
+| Standalone Crew app | https://github.com/manjaria007/causelens-crew-app | Discover install and native Temporary Detective verified; updated to 0.1.9 with two disclosed narrative errors |
 | Devpost description and Crew bonus text | [devpost-draft.md](devpost-draft.md) | Draft for review |
 | Kiro usage write-up | [kiro-writeup.md](kiro-writeup.md) | Draft for review |
 | Video script and Mac recording instructions | [video-script.md](video-script.md) | 2:48 outline; recording and public upload pending |
@@ -22,7 +22,8 @@ The deadline is **December 4, 2026, 2:00 PM PST / 5:00 PM EST**. Aim to submit b
 - [ ] Add the repository and working-demo URLs. Keep the demo's static-reference label clear.
 - [ ] Record and review the video, keep it under three minutes, publish it publicly on YouTube, and add its URL.
 - [ ] Paste the Kiro usage write-up and the Crew app features/repository link.
-- [ ] Verify the standalone Crew install below, then use its repository URL in the Crew bonus field. Best Demo has no additional entry steps; eligible submissions are considered automatically.
+- [x] Verify the standalone Crew install and a native Temporary Detective run; retain the narrative limitations below.
+- [ ] Use the standalone repository URL in the Crew bonus field. Best Demo has no additional entry steps; eligible submissions are considered automatically.
 - [ ] Save and submit the Devpost form, then verify its submitted status and public links.
 
 ## Crew bonus: standalone installation repository
@@ -31,7 +32,7 @@ The prize table uses **"separate repo submission"** and says the GitHub account 
 
 The root registry points directly to that repository's `main` and has no `subdirectory` field. The source app remains in `crew/causelens/`; no implementation was moved or deleted. This publication avoids depending on a subdirectory interpretation, but does not claim organizer approval or eligibility on every other condition.
 
-The standalone package passed manifest, agent, file-identity and MCP subprocess checks. A new install from this repository and a native Detective run on the Mac are still pending; the earlier native Crew evidence comes from the original source. Follow [the switch and verification instructions](../crew-standalone-install.md), record actual results, then use the separate URL in the bonus field. No organizer response is needed to proceed with that check.
+The standalone package passed manifest, agent, file-identity and MCP subprocess checks. The Mac Discover installation and native Temporary Detective run are now recorded in [standalone-install-0.1.8](../crew-evidence/standalone-install-0.1.8/); an installed update and a fresh native run are recorded in [standalone-update-0.1.9](../crew-evidence/standalone-update-0.1.9/). Dev mode stayed off. The [review](../crew-evidence/standalone-update-0.1.9/REVIEW.md) records two remaining narrative errors and accurate annotations without changing the raw answer. Use the separate repository URL in the bonus field; do not repeat setup or claim perfect narrative grounding. The [switch instructions](../crew-standalone-install.md) remain a reproduction guide for another host.
 
 ## Final evidence and remaining owner work
 

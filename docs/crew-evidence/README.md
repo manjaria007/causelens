@@ -34,3 +34,5 @@ From app 0.1.7 every new CauseLens chat is temporary: Crew reads no stored memor
 |---|---|
 | `standalone-install-0.1.8/` | **New standalone install**, separate from the evidence above: CauseLens installed through Discover from `manjaria007/causelens-crew-app` `main` (`a165a0c`), dev mode off; Sources change, app-only trust prompt and install log, MCP probe with 15 tools, and one Detective run in a fresh Temporary session from the app page (tool calls and answer) |
 | `standalone-update-0.1.9/` | The standalone install updated to 0.1.9 (`causelens-crew-app` `d4c767a`, Detective prompt fix): one Detective run in a fresh Temporary session, with its tool calls, answer and two remaining wording slips |
+
+The [0.1.9 review](standalone-update-0.1.9/REVIEW.md) separates completed installation/tool-use verification from two remaining narrative errors. Raw transcripts are unchanged; the annotated corrections are not a new agent answer.

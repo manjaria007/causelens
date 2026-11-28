@@ -43,6 +43,6 @@ The CauseLens Crew app provides the three native roles, a copied-install-safe MC
 - Crew app repository: https://github.com/manjaria007/causelens-crew-app
 - Development source and history: https://github.com/manjaria007/causelens/tree/main/crew/causelens
 
-The standalone app repository is under the same GitHub account as the project and has `app.json` at its root. It contains the packaged app and MIT license, with a source-commit link back to the Kiro specifications and development history. Before submission, verify a fresh native Crew install from that repository and record its Detective run; the existing native evidence predates this publication. See the [submission checklist](README.md).
+The standalone app repository is under the same GitHub account as the project and has `app.json` at its root. It contains the packaged app and MIT license, with a source-commit link back to the Kiro specifications and development history. A Discover install and Temporary Detective tool use are recorded, including the 0.1.9 update. The [review](../crew-evidence/standalone-update-0.1.9/REVIEW.md) retains two remaining narrative errors: exact numbers do not guarantee faithful prose, and agent wording still needs review. See the [submission checklist](README.md).
 
 Deadline: **December 4, 2026, 2 p.m. PST / 5 p.m. EST**. Supply a **public YouTube demo under three minutes**. Best Demo consideration is automatic. Check the [official rules](https://kiroween.devpost.com/rules) before submission.
