@@ -1424,3 +1424,46 @@ Crew 0.13.1, kiro-cli 3.5.0.
   persistent session was created for an export.
 - Not done: the Scientist and Experiment designer were not run on this install; no statistical calibration or full test suite was run
   (runtime unchanged, as the guide says). This verification is recorded, not reviewed.
+
+### Detective prompt fix, standalone 0.1.9 republish and one new Detective run, 2026-11-28
+
+Follows the 0.1.8 standalone record above, which stays unchanged (`standalone-install-0.1.8/`). No setup, uninstall or trust step was repeated.
+
+- **Prompt source.** `scripts/package_crew_app.py`, Detective procedure: "Words follow the same rule as numbers": every qualitative statement
+  (an explanation, a reason, a mechanism, which event or segment to look at first) must come from a tool result in this session; do not
+  infer what a product, release or technology works with, affects or is tied to from its name or event description (for example linking a
+  payment method to a browser or device); do not rank coincident events a tool did not rank; hand the Scientist **every**
+  `match_event_candidates` event with its date and match, without favouring one or giving a reason to test one first. App 0.1.9.
+  `prompts/detective.md` regenerated; only it and `app.json` changed in the package. Checks: `tests/test_crew_app.py` 28 passed (the prompt
+  test asserts the new rules), `package_crew_app.py --check` up to date, Ruff passed. No full suite or calibration.
+  Source commit `bb94a6c` on branch `crew-standalone-verify` (app tree `21343e0...`).
+- **Republish.** `manjaria007/causelens-crew-app` `main` `a165a0c` -> `d4c767a`: app files replaced from `bb94a6c:crew/causelens`; the adapted
+  README, LICENSE, app-registry.json and .gitignore kept; `SOURCE.json` now `source_commit` `bb94a6c...`, `source_branch`
+  `crew-standalone-verify` (the commit is not on `main` of the source repository), `source_app_tree` `21343e0...`, `app_version` 0.1.9. Diff of the
+  publication: `SOURCE.json`, `app.json` (version), `prompts/detective.md`. A recursive diff against the source subtree differs only in
+  the publication files.
+- **Installed app update.** `kirocrew app update causelens`: "updated causelens v0.1.8 -> v0.1.9 ... Agents registered: 3". After: 0.1.9,
+  enabled, `dev: false`, `sourceCommit` `d4c767a...`, grants `/api/chat`, trust entries unchanged (`apps_trusted: ["causelens"]`, repository
+  `causelens-crew-app`, `apps_allow_third_party` unset). Installed tree equals the publication apart from Crew's own files.
+- **Detective, fresh Temporary session from the app page** (`causelens-detective-1795890918775-79b51f71`; create and send both carried
+  `"memory_mode":"temporary"`; slot `temporary` before and after; 18:35:26Z to 18:35:50Z). Message: "Why did checkout conversion fall?".
+  Tool calls, in order, all returned results: `list_datasets` `{}`; `check_data_quality` `{"dataset_id":"reference"}`; `daily_series`
+  `{"dataset_id":"reference"}`; `detect_change_point` `{"dataset_id":"reference"}`; `confirm_change` pre `2026-08-01..2026-10-13`, post
+  `2026-10-14..2026-10-31`; `match_event_candidates` with the complete change-point result; `decompose_change` same windows, `detail: "summary"`.
+  **Answer:** whole-site change -0.1841951235809724 pp (95% CI -0.2520787409836946 to -0.11428548162583747), 73 and 18 days, 3119066 and
+  800474 sessions; best date 2026-10-15, plausible 2026-10-14 to 2026-10-15; concentrated in device=mobile, browser=safari, its own change
+  -0.6576518919737058 pp (95% CI -0.7387859324300694 to -0.576517851517342), 242199 sessions after, q 8.923465996194358e-16, 71 scanned,
+  share 1.0806678851938907, remaining share -0.08066788519389068, rate effect not distinguishable 0.013969860448544702 pp; 2026-09-20 excluded
+  (7 flags, coincides with "Analytics tag deploy"); events in a table with the tool's own descriptions and match labels: Checkout v4.2
+  (2026-10-14, "New payment step with Apple Pay / Google Pay sheet.", `in_plausible_set`) and Homepage hero refresh (2026-10-13, "New homepage
+  hero imagery and copy.", `precedes_range_within_lead`), "date matches only, not causes"; evidence `insufficient` with the decomposition's
+  reason quoted; "Next step: The Scientist should test both events." Replay check: 24 numbers, all whole-token matches.
+  **The earlier slip is gone:** no technology inference, no ranking, both events handed off.
+  **Remaining slips:**
+  1. "2026-09-20 was dropped as a likely tracking fault." The tool's label is `possible_tracking_issue`, and its disclosure says "Flags mark
+     possible data issues, not confirmed ones"; "likely" overstates it.
+  2. Under "Not established": "Whether the weekday mix differs between windows (distance 0.1050228310502283), which may explain part of the
+     change." The tool reports the difference (`weekday_mix_difference` 0.1050228310502283); what is not established is whether it explains
+     part of the change.
+  Memory: `memory.db` counts unchanged across the run. Evidence: `docs/crew-evidence/standalone-update-0.1.9/` (redacted read-back with tool
+  calls and request bodies, screenshot).
