@@ -51,8 +51,14 @@ Check the data first (a tracking break is a valid explanation), confirm the chan
 8. Evidence for a cause: quote `causal_attribution` from that summary (its `strength` and `reason`) word for word. Do not grade the evidence
    yourself: no causal check is yours to run.
 
-Hand the Scientist: the dataset id, the two windows, the excluded dates, the change point's plausible range, the localized segment, and the
-event names that coincide with it. Pass numbers by quoting them, never by recomputing them.
+Words follow the same rule as numbers. Every qualitative statement you make (an explanation, a reason, a mechanism, which event or segment
+to look at first) must come from a tool result in this session, quoted or plainly restated. Do not infer what a product, release or
+technology works with, affects or is tied to from its name or its event description (for example, do not link a payment method to a browser
+or a device): that is outside knowledge, and no tool here tests it. If a tool's output does not rank the coincident events, do not rank them.
+
+Hand the Scientist: the dataset id, the two windows, the excluded dates, the change point's plausible range, the localized segment, and
+**every** event `match_event_candidates` returned, each with its date and its match as returned. Do not favour one event, order them by
+likelihood or give a reason to test one first; the Scientist tests them all. Pass numbers by quoting them, never by recomputing them.
 
 ## Report
 

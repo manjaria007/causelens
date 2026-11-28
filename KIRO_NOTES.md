@@ -1337,3 +1337,142 @@ not perform are listed under "Not done" in the final block.
 - Checked the official Kiroween 2026 rules: deadline December 4 at 2:00 PM PST; the intended submission buffer is December 3. Best Demo consideration has no extra entry step. The Crew-bonus entry text and prize-table wording about a separate repository need clarification; no eligibility guarantee or new repository is claimed.
 - Updated the old Crew handoff to describe reproduction of the completed app, correct export/menu provenance and the recorded Crew MCP screenshot. Statistical code, reference data, steering, specifications and generated app/runtime assets are unchanged.
 - Documentation checks only; no repeat of the full suite or calibration for prose changes. Recording, video publication, owner review and Devpost submission remain pending.
+
+
+## Standalone Crew app publication (Codex, November 27, 2026)
+
+The owner requested a distinct public app repository without waiting for an organizer interpretation of the Crew bonus wording. The owner created `manjaria007/causelens-crew-app`; Codex published the app on `main` as `a165a0c`, copied from source commit `9390f396b1a539b5ad7529e46fd03550dc728ff7`, subtree `98417fdfe705367d52cf1931c8800df4b3ef1654`. `app.json` is at the new root. All 54 original non-README files are byte-identical; the README is adapted and the root MIT license, registry, source provenance and ignore file are added. The original `crew/causelens/`, `.kiro` specs and development history remain in this project.
+
+The main registry now points at the separate repository with no `subdirectory`; both READMEs link to it. Submission drafts use that URL for the Crew app and retain `manjaria007/causelens` as the project repository. This is publication insurance, not a claim that organizers approved the entry or that Devpost was submitted.
+
+Verification: Crew's manifest and three agent definitions validate; all tool references resolve; all 23 packaged runtime hashes match; no external symlinks, personal runtime paths, credentials or answer-key files are present. A standalone MCP subprocess lists 15 tools, returns reference dataset 5888 rows, excludes only 2026-09-20, links the desktop flag to Analytics tag deploy, confirms a change and localizes it to mobile Safari, returns 8158 per arm for the standard power check, and refuses boolean MDE. This is a terminal protocol check, not a native Crew agent run. The first probe assertion expected structured segment labels where the summary returns display strings; the probe was corrected, with no app change.
+
+Pending: switching the actual Mac Crew installation to the new source and asking the Detective once in a fresh Temporary session. Codex has no connection to the Mac dashboard and did not uninstall the app, alter memory.db, change trust settings or invent new native evidence. `docs/crew-standalone-install.md` gives the Kiro instructions. The app remains version 0.1.8; no analytics, MCP, simulator, reference data, steering, generated UI or inference rules changed, so no full-suite or calibration rerun was needed.
+
+### Standalone Crew install from Discover (`manjaria007/causelens-crew-app`, app 0.1.8), 2026-11-28
+
+This is a **new standalone install**, separate from the earlier native evidence (which came from the `causelens` repository's
+`crew-app` branch and stays as it was). Followed `docs/crew-standalone-install.md` (branch `codex/crew-standalone-publish`, `0d9f2f5`).
+Crew 0.13.1, kiro-cli 3.5.0.
+
+- **1. Published repository.** `https://github.com/manjaria007/causelens-crew-app` `main` = `a165a0c`. `app.json`, `LICENSE`, `runtime/`,
+  `data/`, `ui/dist/index.mjs` are at the expected paths; `app-registry.json` has `name` `causelens`, `gitUrl` the new repo, `branch`
+  `main`, no `subdirectory`. `SOURCE.json`: source `causelens` `9390f39`, `crew/causelens`, app tree `98417fd...`, app version 0.1.8. A
+  recursive diff of the published copy against `9390f39:crew/causelens` differs only in the files SOURCE.json names (README adapted;
+  LICENSE, app-registry.json, SOURCE.json, .gitignore added). The source tree hash is `98417fd...`, as stated.
+- **Before switching.** The old install: `registry:causelens` from registry `causelens-dev` (`manjaria007/causelens`, branch `crew-app`,
+  commit `3ca90b4`), 0.1.8, enabled, **dev mode on**. Against `3ca90b4:crew/causelens` it had no local edits (only Crew's
+  `.kirocrew-deps`, `installed.json`, `__pycache__`). Backed up (app tree, `app info`, `config.json`) to
+  `~/onenumber/backups/causelens-app-20261127-201340/`. No historical persistent session was exported this time (the 0.1.6 export
+  already exists in `export-0.1.6-historical/`).
+- **2. Dev off, uninstall.** `kirocrew app dev causelens --off` ("dev mode off"; `dev: false`), then `kirocrew app uninstall causelens`
+  without `--purge-data` ("uninstalled causelens"). Afterwards: the 54 CauseLens transcript files in `~/.kiro/crew/sessions/` are
+  byte-identical (SHA-256 checked); `memory.db` counts unchanged (25 episodic, 19 semantic, 72 events, up from 13/4/18 on 2026-11-25 through
+  Crew's normal consolidation); `~/.kiro/crew/apps/causelens/data/` kept; the rendered agents and the app's trust entries removed. Old
+  sessions may no longer be resumable.
+- **3. Sources.** The old `causelens-dev` registry was pinned (it came from `config.json` `registries`, set during the first install), and
+  Crew's Sources popover shows no remove control for a pinned registry. I removed it with
+  `kirocrew config set registries` = `[]` (it was the only configured registry; the built-in and Kiro Crew registries are separate), then in
+  **Apps → Discover → Manage app sources → Add Registry** entered name `causelens`, repository
+  `https://github.com/manjaria007/causelens-crew-app`, branch `main` (`PUT /api/apps/registries` with that one entry), and clicked Sync Apps
+  (`POST /api/apps/registries/refresh`, 200). Discover then listed exactly one `causelens` entry: that repository, `main`, 0.1.8, no
+  `subdirectory`. The popover's "You are now trusting apps from github.com" note granted nothing: `/api/security/trusted-registries` reports the
+  registry `granted: false`, `trusted: false`.
+- **4. Install from Discover.** Clicked Install on the CauseLens card. Trust prompt: "Trust “CauseLens” to run its own code? This applies to
+  “CauseLens” only. Every other third-party app stays blocked." It lists running its own code, a background program and shipped commands,
+  `/api/chat`, published at the new repository. Clicked "Trust this app" (2026-11-28T01:20:06Z). Install log: cloned
+  `causelens-crew-app` (branch `main`), pip requirements already satisfied, "build succeeded", "installed causelens v0.1.8". It installed
+  disabled; clicked Enable. Config after: `apps_trusted: ["causelens"]`, `apps_trusted_repositories: {"causelens":
+  "https://github.com/manjaria007/causelens-crew-app"}`, `apps_allow_third_party` unset (unchanged). Dev mode stays off.
+- **5. Installed state.** `kirocrew app info causelens`: version 0.1.8, enabled, `dev: false`, source `registry:causelens`, `sourceUrl`
+  `https://github.com/manjaria007/causelens-crew-app`, `sourceCommit` `a165a0c5ea228ee5da9d60513ccc25c78f466d99` (= remote `main`),
+  installed 2026-11-28T01:20:08Z, grants `/api/chat`. The installed tree equals the published repository apart from Crew's own files. The three
+  rendered agents resolve `@causelens:causelens/...` tools (Detective 7, Scientist 6, Experiment designer 2). Crew's MCP Servers page,
+  "Probe MCP servers" clicked 2026-11-28T01:20:57Z (`POST /api/mcp/probe`): `causelens:causelens` Online, last probed 8:21 PM local, 15
+  tools: list_datasets, check_data_quality, confirm_change, detect_change_point, daily_series, match_event_candidates, decompose_change,
+  test_candidates, test_event_scope, estimate_did, check_pre_trends, run_placebo, project_impact, power_analysis, design_experiment.
+- **6. Detective, fresh Temporary session from the app page** (real dashboard, headless Chrome; message typed in the embed). Slot
+  `causelens-detective-1795828890822-6b14ea3c` created with `"memory_mode":"temporary"`; the send `POST /api/chat?ws=1` carried
+  `"memory_mode":"temporary"`; the slot list reported `temporary` before and after. Message: "Why did checkout conversion fall?" (nothing
+  else). Turn 01:21:39Z to 01:21:58Z. Tool calls, in order, all returned results:
+  1. `list_datasets` `{}`
+  2. `check_data_quality` `{"dataset_id":"reference"}`
+  3. `daily_series` `{"dataset_id":"reference"}`
+  4. `detect_change_point` `{"dataset_id":"reference"}`
+  5. `confirm_change` with pre `2026-08-01..2026-10-13`, post `2026-10-14..2026-10-31`
+  6. `match_event_candidates` with `change_point` = the complete `detect_change_point` result
+  7. `decompose_change` with the same windows and `detail: "summary"`
+  From the current tool output: dataset `reference`, 5888 rows; 2026-09-20 excluded (confirm_change's disclosure "all segments on 1 flagged
+  day(s) are excluded ...: 2026-09-20"; Crew stores tool output cut at 8,000 characters, so `check_data_quality`'s `excluded_dates` is past
+  the stored part; a deterministic replay of the same call gives `["2026-09-20"]`); localization `device × browser`, segment
+  `device=mobile, browser=safari`.
+  **Result** (quoted from the answer): overall conversion 0.03248504520263438 to 0.030643093966824655, change -0.1841951235809724 pp (95% CI
+  -0.2520787409836946 to -0.11428548162583747), 3119066 and 800474 sessions, `real_change`; plausible onset 2026-10-14 to 2026-10-15, best
+  2026-10-15; concentrated in mobile Safari, its own before/after change -0.6576518919737058 pp (95% CI -0.7387859324300694 to
+  -0.576517851517342), 943319 and 242199 sessions, share of change 1.0806678851938907, q 8.923465996194358e-16 over 71 tests (BH), remainder
+  -0.08066788519389068; events coinciding by date: Checkout v4.2 (2026-10-14) and Homepage hero refresh (2026-10-13), "date matches only";
+  evidence strength `insufficient` with the decomposition's `causal_attribution` reason quoted. Replay check: all 24 numbers in the answer
+  match the tool outputs as whole tokens. The Detective gave when and where and no causal verdict.
+  **One wording problem:** "The Scientist should test Checkout v4.2 against mobile Safari, since Apple Pay is tied to Safari." No tool
+  output says that; the event's tool description is only "New payment step with Apple Pay / Google Pay sheet." The clause is the agent's
+  own outside knowledge, which its prompt forbids. Not fixed here.
+  Memory: `memory.db` counts unchanged across the run. Crew wrote no member activity record for the temporary session.
+- **7. Evidence** (`docs/crew-evidence/standalone-install-0.1.8/`, redacted: home path as `~`, device name removed): the temporary
+  session read-back with its tool calls and the create/send request bodies (`detective-temporary-session.json`), the Sources change, the
+  trust prompt and install log, the MCP probe, memory counts, and screenshots 01 to 05 (new source, trust prompt, app detail with the new
+  repository, MCP status with 15 tools, the Detective's answer). The temporary session cannot be exported through the session menu and no
+  persistent session was created for an export.
+- Not done: the Scientist and Experiment designer were not run on this install; no statistical calibration or full test suite was run
+  (runtime unchanged, as the guide says). This verification is recorded, not reviewed.
+
+### Detective prompt fix, standalone 0.1.9 republish and one new Detective run, 2026-11-28
+
+Follows the 0.1.8 standalone record above, which stays unchanged (`standalone-install-0.1.8/`). No setup, uninstall or trust step was repeated.
+
+- **Prompt source.** `scripts/package_crew_app.py`, Detective procedure: "Words follow the same rule as numbers": every qualitative statement
+  (an explanation, a reason, a mechanism, which event or segment to look at first) must come from a tool result in this session; do not
+  infer what a product, release or technology works with, affects or is tied to from its name or event description (for example linking a
+  payment method to a browser or device); do not rank coincident events a tool did not rank; hand the Scientist **every**
+  `match_event_candidates` event with its date and match, without favouring one or giving a reason to test one first. App 0.1.9.
+  `prompts/detective.md` regenerated; only it and `app.json` changed in the package. Checks: `tests/test_crew_app.py` 28 passed (the prompt
+  test asserts the new rules), `package_crew_app.py --check` up to date, Ruff passed. No full suite or calibration.
+  Source commit `bb94a6c` on branch `crew-standalone-verify` (app tree `21343e0...`).
+- **Republish.** `manjaria007/causelens-crew-app` `main` `a165a0c` -> `d4c767a`: app files replaced from `bb94a6c:crew/causelens`; the adapted
+  README, LICENSE, app-registry.json and .gitignore kept; `SOURCE.json` now `source_commit` `bb94a6c...`, `source_branch`
+  `crew-standalone-verify` (the commit is not on `main` of the source repository), `source_app_tree` `21343e0...`, `app_version` 0.1.9. Diff of the
+  publication: `SOURCE.json`, `app.json` (version), `prompts/detective.md`. A recursive diff against the source subtree differs only in
+  the publication files.
+- **Installed app update.** `kirocrew app update causelens`: "updated causelens v0.1.8 -> v0.1.9 ... Agents registered: 3". After: 0.1.9,
+  enabled, `dev: false`, `sourceCommit` `d4c767a...`, grants `/api/chat`, trust entries unchanged (`apps_trusted: ["causelens"]`, repository
+  `causelens-crew-app`, `apps_allow_third_party` unset). Installed tree equals the publication apart from Crew's own files.
+- **Detective, fresh Temporary session from the app page** (`causelens-detective-1795890918775-79b51f71`; create and send both carried
+  `"memory_mode":"temporary"`; slot `temporary` before and after; 18:35:26Z to 18:35:50Z). Message: "Why did checkout conversion fall?".
+  Tool calls, in order, all returned results: `list_datasets` `{}`; `check_data_quality` `{"dataset_id":"reference"}`; `daily_series`
+  `{"dataset_id":"reference"}`; `detect_change_point` `{"dataset_id":"reference"}`; `confirm_change` pre `2026-08-01..2026-10-13`, post
+  `2026-10-14..2026-10-31`; `match_event_candidates` with the complete change-point result; `decompose_change` same windows, `detail: "summary"`.
+  **Answer:** whole-site change -0.1841951235809724 pp (95% CI -0.2520787409836946 to -0.11428548162583747), 73 and 18 days, 3119066 and
+  800474 sessions; best date 2026-10-15, plausible 2026-10-14 to 2026-10-15; concentrated in device=mobile, browser=safari, its own change
+  -0.6576518919737058 pp (95% CI -0.7387859324300694 to -0.576517851517342), 242199 sessions after, q 8.923465996194358e-16, 71 scanned,
+  share 1.0806678851938907, remaining share -0.08066788519389068, rate effect not distinguishable 0.013969860448544702 pp; 2026-09-20 excluded
+  (7 flags, coincides with "Analytics tag deploy"); events in a table with the tool's own descriptions and match labels: Checkout v4.2
+  (2026-10-14, "New payment step with Apple Pay / Google Pay sheet.", `in_plausible_set`) and Homepage hero refresh (2026-10-13, "New homepage
+  hero imagery and copy.", `precedes_range_within_lead`), "date matches only, not causes"; evidence `insufficient` with the decomposition's
+  reason quoted; "Next step: The Scientist should test both events." Replay check: 24 numbers, all whole-token matches.
+  **The earlier slip is gone:** no technology inference, no ranking, both events handed off.
+  **Remaining slips:**
+  1. "2026-09-20 was dropped as a likely tracking fault." The tool's label is `possible_tracking_issue`, and its disclosure says "Flags mark
+     possible data issues, not confirmed ones"; "likely" overstates it.
+  2. Under "Not established": "Whether the weekday mix differs between windows (distance 0.1050228310502283), which may explain part of the
+     change." The tool reports the difference (`weekday_mix_difference` 0.1050228310502283); what is not established is whether it explains
+     part of the change.
+  Memory: `memory.db` counts unchanged across the run. Evidence: `docs/crew-evidence/standalone-update-0.1.9/` (redacted read-back with tool
+  calls and request bodies, screenshot).
+
+
+### Independent review of the standalone 0.1.9 update (Codex, November 28, 2026)
+
+Reviewed source `f77a68d` and publication `d4c767a`. The publication changes exactly app.json, the Detective prompt and SOURCE.json. Its original non-README app files match declared source `bb94a6c`, app subtree `21343e0197dfea8a64a0d063c38e57d38cfc263e`; all three prompt strings reproduce from the source packager, and the runtime/data/UI are unchanged. Source provenance accurately pins the unmerged verification branch.
+
+The saved create/send requests and before/after slot confirm Temporary mode. Seven MCP calls completed; the answer gives both matched events without ranking or the earlier Apple Pay inference. Installation and native tool use are verified. The two disclosed narrative errors remain: a possible tracking issue was upgraded to likely, and observed weekday-mix difference was described as unestablished instead of its contribution being unestablished. These limit any claim of faithful model prose; exact-number checks do not validate semantics.
+
+Raw 0.1.8 and 0.1.9 evidence is preserved. `standalone-update-0.1.9/REVIEW.md` provides separately labelled corrections and submission guidance. The publication and verification commits are consolidated into the existing PR #15, with stale pending-install instructions updated. No new agent run, install, trust change, memory edit, app release or statistical recalibration was performed in this review. No perfectly grounded narrative or completed Devpost submission is claimed.

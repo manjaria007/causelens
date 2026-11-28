@@ -398,6 +398,10 @@ def test_the_prompts_carry_the_number_effect_and_noise_rules():
     assert "settle which release hurt conversion" not in designer
     detective = " ".join((APP / "prompts" / "detective.md").read_text().split())
     assert "give the evidence strength by quoting the result's `causal_attribution`" in detective
+    assert "Words follow the same rule as numbers" in detective and "must come from a tool result in this session" in detective
+    assert "Do not infer what a product, release or technology works with, affects or is tied to from its name" in detective
+    assert "If a tool's output does not rank the coincident events, do not rank them" in detective
+    assert "**every** event `match_event_candidates` returned" in detective and "Do not favour one event" in detective
     scientist = " ".join((APP / "prompts" / "scientist.md").read_text().split())
     assert "share confidence set from `timing.share_set`" in scientist and "Do this for every candidate, rejected ones included" in scientist
     assert "its `timing_status` quoted" in scientist
