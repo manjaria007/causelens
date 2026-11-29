@@ -43,9 +43,11 @@ UNEXPLAINED_TITLE = "What remains unexplained"
 STATEMENTS_TITLE = "Written summary (checked against the call log)"
 
 PROVENANCE_TITLE = "Where the numbers come from"
+SHOW_SOURCES = "Show source references"
 PROVENANCE_NOTE = (
-    "Every number links to the numbered tool call it was read from. Hovering a number shows its exact value and the position in that "
-    "call's result. Arguments are listed by name; earlier results passed on are shown as the call they came from."
+    "Every number links to the numbered tool call it was read from; check \u201cShow source references\u201d at the top of the page to show "
+    "those links. Hovering a number shows its exact value and the position in that call's result. Arguments are listed by name; earlier "
+    "results passed on are shown as the call they came from."
 )
 REASONER_NOTE = (
     "Written summaries come from the reasoner the run used; each sentence is a template whose numbers are references into the call log, "

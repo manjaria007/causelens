@@ -242,10 +242,53 @@ def test_each_guardrail_is_shown_with_its_detail(reference_page, reference_run):
         assert re.search(re.escape(str(name.value)) + r"\s*\d*\s*:\s*" + re.escape(str(detail.value)[:40]), visible)
 
 
-def test_nothing_on_the_page_is_hidden(reference_page):
+def css_rules(page: str) -> dict[str, str]:
+    """The page's CSS as {selector list: declarations}, whitespace removed (the stylesheet has no @media nesting except one block)."""
+    css = re.search(r"<style>(.*?)</style>", page, re.DOTALL).group(1).replace("\n", "").replace(" ", "")
+    css = re.sub(r"@media[^{]*\{(.*)\}\s*$", r"\1", css)
+    return {sel: body for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)}
+
+
+def test_nothing_on_the_page_is_hidden_except_the_source_superscripts(reference_page):
     p = parse(reference_page)
     assert not [(t, n, v) for t, n, v in p.attrs if n in ("hidden", "aria-hidden", "style")]
-    assert "display:none" not in reference_page.replace(" ", "") and "visibility:hidden" not in reference_page.replace(" ", "")
+    hiding = {sel for sel, body in css_rules(reference_page).items() if "display:none" in body or "visibility:hidden" in body}
+    assert hiding == {"sup.src", ".headlinesup.src,#show-src:checked~header.headlinesup.src"}, hiding
+
+
+def test_the_source_toggle_is_a_native_checkbox_off_by_default_before_the_page_content(reference_page):
+    p = parse(reference_page)
+    attrs = {n: v for t, n, v in p.attrs if t == "input"}
+    assert p.tags.count("input") == 1 and attrs == {"type": "checkbox", "id": "show-src"}, attrs  # no "checked": off by default
+    assert {n: v for t, n, v in p.attrs if t == "label"} == {"for": "show-src"} and wording.SHOW_SOURCES == "Show source references"
+    body = reference_page.split("<body>", 1)[1]
+    assert body.startswith('<input type="checkbox" id="show-src"><label for="show-src">Show source references</label><header>')
+    # header, main and footer are later siblings of the checkbox, so "#show-src:checked ~" reaches all three
+    assert re.fullmatch(r"<input[^>]*><label[^>]*>[^<]*</label><header>.*</header><main>.*</main><footer>.*</footer></body></html>", body, re.DOTALL)
+    assert "show-src" not in reference_page.split("<body>", 1)[1].split("</label>", 1)[1]  # no other element reuses the id or the state
+
+
+def test_css_alone_shows_source_superscripts_when_checked_and_never_in_the_headline(reference_page):
+    rules = css_rules(reference_page)
+    assert "display:none" in rules["sup.src"]  # off by default
+    assert rules["#show-src:checked~headersup.src,#show-src:checked~mainsup.src,#show-src:checked~footersup.src"] == "display:inline"
+    headline = ".headlinesup.src,#show-src:checked~header.headlinesup.src"
+    assert rules[headline] == "display:none"
+    order = list(rules)
+    assert order.index(headline) > order.index("#show-src:checked~headersup.src,#show-src:checked~mainsup.src,#show-src:checked~footersup.src")
+    assert "#show-src:focus-visible" in rules and "outline" in rules["#show-src:focus-visible"]  # a visible keyboard focus ring
+    assert ":has(" not in reference_page and "<script" not in reference_page.lower()
+    assert not re.search(r"localStorage|sessionStorage|location\.hash|:target", reference_page)
+
+
+def test_the_provenance_markup_links_tooltips_and_call_table_are_all_kept(reference_page, reference_view):
+    sups = re.findall(r'<sup class="src"><a href="#call-(\d+)" aria-label="source: tool call \1">\1</a></sup>', reference_page)
+    assert len(sups) == reference_page.count('<sup class="src">') > 100
+    headline = re.search(r'<div class="headline".*?</div>', reference_page, re.DOTALL).group(0)
+    assert headline.count('<sup class="src">') >= 2  # still in the markup; only CSS hides it
+    assert reference_page.count('title="exact: ') > 100
+    calls = re.findall(r'<tr id="call-(\d+)">', reference_page)
+    assert calls == [str(c.seq) for c in reference_view.calls] and set(sups) <= set(calls)
 
 
 def test_validated_statements_sit_under_the_step_they_are_about(reference_view):

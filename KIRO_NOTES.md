@@ -1467,3 +1467,23 @@ Follows the 0.1.8 standalone record above, which stays unchanged (`standalone-in
      part of the change.
   Memory: `memory.db` counts unchanged across the run. Evidence: `docs/crew-evidence/standalone-update-0.1.9/` (redacted read-back with tool
   calls and request bodies, screenshot).
+
+### Console: "Show source references" toggle (CSS only), 2026-11-28
+
+- `causelens/ui/render.py`: a native `<input type="checkbox" id="show-src">` and `<label for="show-src">Show source references</label>` are
+  the first children of `body`, before `header`, `main` and `footer`. CSS hides `sup.src` by default and shows it with
+  `#show-src:checked ~ header|main|footer sup.src`; `.headline sup.src` stays hidden in both states. No script, storage, `:target` or URL
+  hash; no `:has()`. A `:focus-visible` outline marks keyboard focus. The superscripts, their `#call-N` links, the exact-value tooltips and
+  the call table are unchanged in the markup. `wording.PROVENANCE_NOTE` now names the checkbox. Analytics and agent prompts unchanged.
+- Tests: `tests/test_ui.py` (59 passed): the old "nothing is hidden" test now allows only the two superscript rules; the control is one
+  unchecked checkbox before the page content; the CSS rules and their order; the provenance markup, links, tooltips and call table kept.
+  `crew/causelens/ui/test/browser.test.mjs` (real headless Chrome; 19 UI tests passed): for the standalone page and the Crew-embedded
+  sandboxed `srcdoc` frame, off by default with no superscript painted, Tab reaches the checkbox, Space shows the body superscripts and
+  never the headline ones, Space again hides them; the existing link click-through now checks the box with a real label click first.
+  `tests/test_crew_app.py` 28 passed; Ruff passed; `package_crew_app.py --check` up to date. No full suite or calibration.
+- Regenerated `docs/demo/index.html` (`python -m causelens.ui --out docs/demo/index.html`), `crew/causelens/ui/console.html` and
+  `crew/causelens/ui/dist/index.mjs`. Against a regeneration of the unchanged code on this Mac, the only differences are the control, its
+  CSS and the provenance note. Against the committed demo (generated on another machine in `6c1d129`), 23 exact-value tooltips also differ
+  in their last one or two digits (for example `3.406274324762155e-05` -> `3.4062743247621537e-05`); the visible text is identical.
+- Not done: the standalone repository `causelens-crew-app` was not republished and the installed Crew app (0.1.9) still shows the previous
+  console; `app.json` stays 0.1.9.
