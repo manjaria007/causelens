@@ -36,3 +36,4 @@ From app 0.1.7 every new CauseLens chat is temporary: Crew reads no stored memor
 | `standalone-update-0.1.9/` | The standalone install updated to 0.1.9 (`causelens-crew-app` `d4c767a`, Detective prompt fix): one Detective run in a fresh Temporary session, with its tool calls, answer and two remaining wording slips |
 
 The [0.1.9 review](standalone-update-0.1.9/REVIEW.md) separates completed installation/tool-use verification from two remaining narrative errors. Raw transcripts are unchanged; the annotated corrections are not a new agent answer.
+| `standalone-update-0.1.10/` | Standalone 0.1.10 (`causelens-crew-app` `7d755b6`, source `main` `e4b6e02`): the "Show source references" checkbox in the real Crew page, off by default, mouse and keyboard toggling, headline superscripts hidden, and one source-link jump inside the frame |

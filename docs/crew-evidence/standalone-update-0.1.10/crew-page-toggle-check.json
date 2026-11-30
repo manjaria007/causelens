@@ -1,0 +1,122 @@
+{
+ "steps": {
+  "initial": {
+   "url": "about:srcdoc",
+   "title": "CauseLens investigation",
+   "checked": false,
+   "focused": false,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 0,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 0
+  },
+  "afterLabelClick": {
+   "url": "about:srcdoc",
+   "title": "CauseLens investigation",
+   "checked": true,
+   "focused": true,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 235,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 0
+  },
+  "focusAfterClick": true,
+  "afterSpace1": {
+   "url": "about:srcdoc",
+   "title": "CauseLens investigation",
+   "checked": false,
+   "focused": true,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 0,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 0
+  },
+  "afterSpace2": {
+   "url": "about:srcdoc",
+   "title": "CauseLens investigation",
+   "checked": true,
+   "focused": true,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 235,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 0
+  },
+  "afterTab": {
+   "url": "about:srcdoc",
+   "title": "CauseLens investigation",
+   "checked": true,
+   "focused": true,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 235,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 0
+  }
+ },
+ "page": {
+  "path": "/apps/causelens",
+  "temporary": "causelens-detective-1796082114443-e683550a",
+  "version": null
+ },
+ "frameUrl": "about:srcdoc",
+ "link": {
+  "x": 753.6875,
+  "y": 368.078125,
+  "href": "about:srcdoc#call-8",
+  "id": "call-8"
+ },
+ "jump": {
+  "before": {
+   "url": "about:srcdoc",
+   "title": "CauseLens investigation",
+   "checked": true,
+   "focused": true,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 235,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 0,
+   "targetTop": 10124.390625
+  },
+  "after": {
+   "url": "about:srcdoc#call-8",
+   "title": "CauseLens investigation",
+   "checked": true,
+   "focused": false,
+   "label": "Show source references",
+   "total": 310,
+   "headline": 12,
+   "shownBody": 235,
+   "shownHeadline": 0,
+   "tooltips": 302,
+   "callRows": 13,
+   "scrollY": 9557,
+   "targetTop": 567.390625,
+   "innerHeight": 917
+  },
+  "requestsAfterClick": [],
+  "allRequestsAfterClick": []
+ }
+}
