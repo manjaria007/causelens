@@ -1495,3 +1495,29 @@ Raw 0.1.8 and 0.1.9 evidence is preserved. `standalone-update-0.1.9/REVIEW.md` p
   in their last one or two digits (for example `3.406274324762155e-05` -> `3.4062743247621537e-05`); the visible text is identical.
 - Not done: the standalone repository `causelens-crew-app` was not republished and the installed Crew app (0.1.9) still shows the previous
   console; `app.json` stays 0.1.9.
+
+### Standalone 0.1.10 publication and the source-reference toggle in the real Crew page, 2026-11-30
+
+- **Source.** `crew/causelens/app.json` 0.1.9 -> 0.1.10 (`9a188ff`, only that file), merged to `main` by PR #17 as `e4b6e02`; app tree
+  `5d1bead85ec4d12f9a48910accf82c2dc190db7c`. The packaged `ui/console.html` equals the reviewed `docs/demo/index.html`. Checks:
+  `package_crew_app.py --check` up to date, Ruff passed, `tests/test_crew_app.py` 28 passed. No full suite, calibration or LLM investigation.
+- **Publication.** `manjaria007/causelens-crew-app` `main` `ce25407` -> `7d755b6`: app files replaced from `e4b6e02:crew/causelens`. README
+  (with its screenshot link and the 0.1.9 review note), LICENSE, `app-registry.json` and `.gitignore` byte-identical (SHA-256 checked).
+  `SOURCE.json`: `source_commit` `e4b6e022743a22c1766fb1c642f97aee348582d6`, `source_branch` `main`, `source_app_tree` `5d1bead...`,
+  `app_version` 0.1.10; `source_repository`, `source_subdirectory` and `note` unchanged. Published diff: `SOURCE.json`, `app.json`,
+  `ui/console.html`, `ui/dist/index.mjs`, `ui/test/browser.test.mjs`. A recursive diff against the source subtree differs only in the
+  publication files.
+- **Installed app.** `kirocrew app update causelens`: "updated causelens v0.1.9 -> v0.1.10". After: 0.1.10, enabled, `dev: false`,
+  `sourceCommit` `7d755b6...`, grants `/api/chat`; installed tree equals the publication apart from Crew's own files.
+- **Real Crew page** (`/apps/causelens` in the dashboard, headless Chrome; the console is the sandboxed `about:srcdoc` frame). Loading the
+  page created one empty Temporary Detective slot (`causelens-detective-1796082114443-e683550a`); no message was sent.
+  - Off by default: unchecked, 0 of 310 source superscripts painted (12 of them in the headline); 302 exact-value tooltips and 13 call rows
+    present.
+  - Real mouse click on the label "Show source references": checked, 235 body superscripts painted (the rest are inside closed details),
+    headline superscripts 0.
+  - Keyboard: with the checkbox focused, Space unchecked it (0 painted), Space again checked it (235, headline 0); with focus moved to the
+    frame's document, Tab reached the checkbox first.
+  - One source-link jump: a real click on the visible link `about:srcdoc#call-8` (its target row 10124 px down) scrolled the frame from
+    `scrollY` 0 to 9557, bringing row `call-8` to 567 px within a 917 px viewport; the frame stayed on `about:srcdoc` with the console title,
+    and no network request was made after the click.
+  - Evidence: `docs/crew-evidence/standalone-update-0.1.10/` (`crew-page-toggle-check.json`, screenshots off, on, after the jump).
