@@ -45,6 +45,7 @@ async function startServer() {
     hits.push(req.url)
     if (req.url.startsWith('/control')) return res.end(parent(controlMarkup))
     if (req.url.startsWith('/page')) return res.end(parent(iframeMarkup))
+    if (req.url.startsWith('/console')) return res.end(packagedConsole)
     res.statusCode = 404
     res.end('not found')
   })
@@ -128,8 +129,13 @@ async function clickThrough(cdp, base, path) {
   const parentDoc = (await cdp.send('DOM.getDocument', { depth: 1 })).root
   const { nodeId: iframeNode } = await cdp.send('DOM.querySelector', { nodeId: parentDoc.nodeId, selector: 'iframe' })
   const frameBox = (await cdp.send('DOM.getBoxModel', { nodeId: iframeNode })).model.content
-  // the first source link painted in the frame's viewport whose target lies below it, measured in the frame's own viewport
   const { executionContextId: ctx } = await cdp.send('Page.createIsolatedWorld', { frameId: frameTargetId, worldName: 'locate' }, frameSession)
+  // source links are hidden until "Show source references" is checked: click its label with a real mouse event first
+  const label = (await cdp.send('Runtime.evaluate', { contextId: ctx, returnByValue: true, expression: `(() => { const r = document.querySelector('label[for=show-src]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()` }, frameSession)).result.value
+  for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, x: frameBox[0] + label.x, y: frameBox[1] + label.y, button: 'left', clickCount: 1 })
+  await sleep(300)
+  assert.equal((await cdp.send('Runtime.evaluate', { contextId: ctx, returnByValue: true, expression: 'document.getElementById("show-src").checked' }, frameSession)).result.value, true, 'the label click checked the box')
+  // the first source link painted in the frame's viewport whose target lies below it, measured in the frame's own viewport
   const located = (await cdp.send('Runtime.evaluate', {
     contextId: ctx, returnByValue: true,
     expression: `(() => {
@@ -209,3 +215,81 @@ test('control: with bare #call-N links the same click navigates the frame away f
     server.close()
   }
 })
+
+/** Superscript visibility and the checkbox state, read in an isolated world of the console document. */
+const TOGGLE_STATE = `JSON.stringify((() => {
+  const box = document.getElementById('show-src')
+  const sups = [...document.querySelectorAll('sup.src')]
+  const shown = (s) => s.checkVisibility() && s.getBoundingClientRect().width > 0
+  const head = sups.filter((s) => s.closest('.headline'))
+  return { checked: box.checked, focused: document.activeElement === box, label: document.querySelector('label[for=show-src]').textContent,
+    total: sups.length, links: document.querySelectorAll('sup.src a[href*="#call-"]').length, headline: head.length,
+    shownBody: sups.filter((s) => !s.closest('.headline') && !s.closest('details:not([open])')).filter(shown).length,
+    shownHeadline: head.filter(shown).length, tooltips: document.querySelectorAll('[title^="exact: "]').length,
+    callRows: document.querySelectorAll('tr[id^="call-"]').length }
+})())`
+
+async function keyboardToggle(cdp, base, path, embedded) {
+  let frameSession = null
+  let frameTargetId = null
+  const onEvent = (m) => {
+    if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type === 'iframe') {
+      frameSession = m.params.sessionId
+      frameTargetId = m.params.targetInfo.targetId
+      cdp.send('Runtime.runIfWaitingForDebugger', {}, frameSession).catch(() => {})
+    }
+  }
+  cdp.listeners.push(onEvent)
+  await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true })
+  const loaded = new Promise((r) => cdp.listeners.push((m) => m.method === 'Page.loadEventFired' && !m.sessionId && r()))
+  await cdp.send('Page.navigate', { url: base + path })
+  await within(15000, `load of ${path}`, loaded)
+  if (embedded) for (let i = 0; i < 50 && !frameSession; i++) await sleep(100)
+  const session = embedded ? frameSession : undefined
+  assert.ok(!embedded || session, 'the console frame is attached')
+  const frameId = embedded ? frameTargetId : (await cdp.send('Page.getFrameTree')).frameTree.frame.id
+  await sleep(300)
+  const { executionContextId } = await cdp.send('Page.createIsolatedWorld', { frameId, worldName: 'toggle' }, session)
+  const state = async () => JSON.parse((await cdp.send('Runtime.evaluate', { expression: TOGGLE_STATE, contextId: executionContextId, returnByValue: true }, session)).result.value)
+  const key = async (k, code, vk) => {
+    for (const type of ['keyDown', 'keyUp']) await cdp.send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, ...(k === ' ' && type === 'keyDown' ? { text: ' ' } : {}) })
+    await sleep(250)
+  }
+  const states = { initial: await state() }
+  await key('Tab', 'Tab', 9) // embedded: from the parent page, Tab moves focus into the frame, as a person would
+  states.afterTab = await state()
+  await key(' ', 'Space', 32)
+  states.afterSpace = await state()
+  await key(' ', 'Space', 32)
+  states.afterSecondSpace = await state()
+  cdp.listeners.splice(cdp.listeners.indexOf(onEvent), 1)
+  return states
+}
+
+for (const [name, path, embedded] of [['the standalone console', '/console', false], ['the Crew-embedded console (sandboxed srcdoc frame)', '/page', true]]) {
+  test(`${name}: "Show source references" is off by default and Tab then Space toggles the superscripts, never in the headline`, { skip: !CHROME && 'no Chrome/Chromium found', timeout: 60000 }, async () => {
+    const { server, hits, base } = await startServer()
+    const cdp = await startChrome()
+    try {
+      await cdp.send('Page.enable')
+      const s = await keyboardToggle(cdp, base, path, embedded)
+      const { initial, afterTab, afterSpace, afterSecondSpace } = s
+      assert.equal(initial.label, 'Show source references')
+      assert.equal(initial.checked, false, 'off by default')
+      assert.equal(initial.shownBody + initial.shownHeadline, 0, 'no superscript is painted while unchecked')
+      assert.ok(initial.total > 100 && initial.links === initial.total && initial.headline >= 2, 'the superscripts and links are in the markup')
+      assert.ok(initial.tooltips > 100 && initial.callRows > 10, 'tooltips and the call table are kept')
+      assert.equal(afterTab.focused, true, 'Tab reaches the checkbox first')
+      assert.equal(afterSpace.checked, true, 'Space checks it')
+      assert.ok(afterSpace.shownBody > 100, `superscripts are shown when checked (${afterSpace.shownBody})`)
+      assert.equal(afterSpace.shownHeadline, 0, 'headline superscripts stay hidden when checked')
+      assert.equal(afterSecondSpace.checked, false)
+      assert.equal(afterSecondSpace.shownBody + afterSecondSpace.shownHeadline, 0, 'unchecking hides them again')
+      assert.deepEqual(hits.filter((h) => !h.startsWith('/favicon')), [path], 'nothing but the page load reached the server')
+    } finally {
+      cdp.close()
+      server.closeAllConnections()
+      server.close()
+    }
+  })
+}

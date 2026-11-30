@@ -48,6 +48,10 @@ nav li a{display:block;padding:6px 10px;border:1px solid var(--line);border-radi
 .strength{border:2px solid currentColor;border-radius:8px;padding:10px 14px;margin:12px 0;background:var(--card)}
 dl.facts{display:grid;grid-template-columns:minmax(220px,max-content) 1fr;gap:4px 16px;margin:.5rem 0}dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .num{font-variant-numeric:tabular-nums}sup.src{font-size:.7rem;margin-left:1px}sup.src a{text-decoration:none;color:var(--mute)}
+#show-src{margin:14px 6px 0 max(20px,calc(50% - 500px));width:1rem;height:1rem;vertical-align:middle}#show-src:focus-visible{outline:2px solid var(--pos);outline-offset:2px}
+label[for=show-src]{display:inline-block;margin-top:14px;vertical-align:middle;color:var(--mute);cursor:pointer}
+sup.src{display:none}#show-src:checked~header sup.src,#show-src:checked~main sup.src,#show-src:checked~footer sup.src{display:inline}
+.headline sup.src,#show-src:checked~header .headline sup.src{display:none}
 blockquote.tool{margin:.5rem 0;padding:.3rem .8rem;border-left:3px solid var(--line);color:var(--ink)}
 blockquote.said{border-left-color:var(--pos)}blockquote.claim{border-left-color:var(--warn);background:#fffaf0}
 .card{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
@@ -494,6 +498,16 @@ def footer_html(v: ConsoleView) -> str:
             f'<p class="caveat">{e(wording.REASONER_NOTE)}</p></footer>')
 
 
+def source_toggle_html() -> str:
+    """The "Show source references" control: a native checkbox, off by default, and its label.
+
+    CSS alone shows or hides the provenance superscripts (``sup.src``): the checkbox comes before ``header``, ``main`` and ``footer`` in
+    ``body``, so ``#show-src:checked ~ ...`` reaches every superscript without a script, storage or URL state. Headline superscripts stay
+    hidden either way. The superscripts, their links, the tooltips and the call table are always in the markup.
+    """
+    return f'<input type="checkbox" id="show-src"><label for="show-src">{e(wording.SHOW_SOURCES)}</label>'
+
+
 def render_html(view: ConsoleView) -> str:
     nav = "".join(f'<li><a href="#step-{s.key}">Step {s.number}: {e(s.title.split(": ", 1)[1])} <span class="chip st-{s.status}">{e(s.status.replace("_", " "))}</span></a></li>'
                   for s in view.steps)
@@ -502,7 +516,7 @@ def render_html(view: ConsoleView) -> str:
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{e(wording.PAGE_TITLE)}</title><style>{CSS}</style></head><body>"
-        f'<header>{header_html(view)}<nav aria-label="Investigation steps"><ol>{nav}</ol></nav></header>'
+        f'{source_toggle_html()}<header>{header_html(view)}<nav aria-label="Investigation steps"><ol>{nav}</ol></nav></header>'
         f'<main>{"".join(step_html(s) for s in view.steps)}</main>{footer_html(view)}</body></html>'
     )
 

@@ -1468,7 +1468,6 @@ Follows the 0.1.8 standalone record above, which stays unchanged (`standalone-in
   Memory: `memory.db` counts unchanged across the run. Evidence: `docs/crew-evidence/standalone-update-0.1.9/` (redacted read-back with tool
   calls and request bodies, screenshot).
 
-
 ### Independent review of the standalone 0.1.9 update (Codex, November 28, 2026)
 
 Reviewed source `f77a68d` and publication `d4c767a`. The publication changes exactly app.json, the Detective prompt and SOURCE.json. Its original non-README app files match declared source `bb94a6c`, app subtree `21343e0197dfea8a64a0d063c38e57d38cfc263e`; all three prompt strings reproduce from the source packager, and the runtime/data/UI are unchanged. Source provenance accurately pins the unmerged verification branch.
@@ -1476,3 +1475,23 @@ Reviewed source `f77a68d` and publication `d4c767a`. The publication changes exa
 The saved create/send requests and before/after slot confirm Temporary mode. Seven MCP calls completed; the answer gives both matched events without ranking or the earlier Apple Pay inference. Installation and native tool use are verified. The two disclosed narrative errors remain: a possible tracking issue was upgraded to likely, and observed weekday-mix difference was described as unestablished instead of its contribution being unestablished. These limit any claim of faithful model prose; exact-number checks do not validate semantics.
 
 Raw 0.1.8 and 0.1.9 evidence is preserved. `standalone-update-0.1.9/REVIEW.md` provides separately labelled corrections and submission guidance. The publication and verification commits are consolidated into the existing PR #15, with stale pending-install instructions updated. No new agent run, install, trust change, memory edit, app release or statistical recalibration was performed in this review. No perfectly grounded narrative or completed Devpost submission is claimed.
+
+### Console: "Show source references" toggle (CSS only), 2026-11-28
+
+- `causelens/ui/render.py`: a native `<input type="checkbox" id="show-src">` and `<label for="show-src">Show source references</label>` are
+  the first children of `body`, before `header`, `main` and `footer`. CSS hides `sup.src` by default and shows it with
+  `#show-src:checked ~ header|main|footer sup.src`; `.headline sup.src` stays hidden in both states. No script, storage, `:target` or URL
+  hash; no `:has()`. A `:focus-visible` outline marks keyboard focus. The superscripts, their `#call-N` links, the exact-value tooltips and
+  the call table are unchanged in the markup. `wording.PROVENANCE_NOTE` now names the checkbox. Analytics and agent prompts unchanged.
+- Tests: `tests/test_ui.py` (59 passed): the old "nothing is hidden" test now allows only the two superscript rules; the control is one
+  unchecked checkbox before the page content; the CSS rules and their order; the provenance markup, links, tooltips and call table kept.
+  `crew/causelens/ui/test/browser.test.mjs` (real headless Chrome; 19 UI tests passed): for the standalone page and the Crew-embedded
+  sandboxed `srcdoc` frame, off by default with no superscript painted, Tab reaches the checkbox, Space shows the body superscripts and
+  never the headline ones, Space again hides them; the existing link click-through now checks the box with a real label click first.
+  `tests/test_crew_app.py` 28 passed; Ruff passed; `package_crew_app.py --check` up to date. No full suite or calibration.
+- Regenerated `docs/demo/index.html` (`python -m causelens.ui --out docs/demo/index.html`), `crew/causelens/ui/console.html` and
+  `crew/causelens/ui/dist/index.mjs`. Against a regeneration of the unchanged code on this Mac, the only differences are the control, its
+  CSS and the provenance note. Against the committed demo (generated on another machine in `6c1d129`), 23 exact-value tooltips also differ
+  in their last one or two digits (for example `3.406274324762155e-05` -> `3.4062743247621537e-05`); the visible text is identical.
+- Not done: the standalone repository `causelens-crew-app` was not republished and the installed Crew app (0.1.9) still shows the previous
+  console; `app.json` stays 0.1.9.
