@@ -11,7 +11,7 @@ Built for Kiroween with spec-driven development in Kiro:
 ## Try it
 
 - **Live demo:** https://manjaria007.github.io/causelens/demo/ — the full investigation of the reference store, step by step
-- **Demo video:** `<YouTube link>`
+- **Demo video:** [Watch on YouTube](https://youtu.be/4WQSbRIiqew?si=_sT1uxEmkTCXvlrM)
 - **Kiro Crew app:** `crew/causelens/` — three agents investigating live on a hosted model
 
 ## Project status
