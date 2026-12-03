@@ -1521,3 +1521,27 @@ Raw 0.1.8 and 0.1.9 evidence is preserved. `standalone-update-0.1.9/REVIEW.md` p
     `scrollY` 0 to 9557, bringing row `call-8` to 567 px within a 917 px viewport; the frame stayed on `about:srcdoc` with the console title,
     and no network request was made after the click.
   - Evidence: `docs/crew-evidence/standalone-update-0.1.10/` (`crew-page-toggle-check.json`, screenshots off, on, after the jump).
+
+### Console summary section ("CauseLens · Metric Autopsy"), 2026-12-01
+
+- `causelens/ui/render.py`: a summary `<section>` opens the header (after the source-reference checkbox, so the toggle covers it):
+  `h1` "CauseLens · Metric Autopsy", subtitle = the recorded `result.question`, four tiles and a small chart. Every value is a traced value
+  from the recorded result, rendered with its source superscript (shown only when "Show source references" is checked):
+  - What changed: `confirmed_change.pre_conversion` → `post_conversion` estimates (intervals in the tooltips).
+  - Where: `localization.segments[0]` (friendly label, exact label in the tooltip).
+  - Most likely cause: the supported candidate's `event` and its tool-reported `evidence_strength`, under the headline's own rule (now one
+    function, `attribution`, used by both); otherwise the tile is "Leading explanation" with the neutral headline text.
+  - Recommended next step: `recommended_experiment.intervention` and `duration_days` ("days of observed traffic": the tool's
+    slowest-arm fill time; the week-rounded plan is not in the recorded result, so it is not shown).
+  - One plain sentence on the evidence strength, rewritten from the candidate's `attribution_note` (names and date taken from the note,
+    carrying its source): "Evidence strength is moderate: Homepage hero refresh may have taken effect on the same day as Checkout v4.2
+    (2026-10-14), so the data cannot tell the two apart." A note of another form is quoted as written.
+  - A small daily-conversion chart: `timeline_svg` reused with `uid="sum"` (no duplicate ids) and `compact=True` (days, the excluded day, the
+    event marks; no window bands, extremes labels or change point), and a caption listing A/B releases and the flagged day with sources.
+- The headline's technical sentence ("Difference-in-differences, conditional on evaluated lag 0 (onset ...); evidence strength ...; <ambiguity
+  note>") moved verbatim into "Assumptions behind this attribution". The question heading is now `h2` (one `h1` per page); the document title
+  is "CauseLens · Metric Autopsy". Everything else on the page is byte-identical to the previous demo. No analytics, agent or prompt change.
+- Tests: `tests/test_ui.py` 71 passed (summary values against the result and their source calls, the cause tile's gating, the sentence and
+  its fallback, the moved wording, the chart, the toggle coverage); Crew UI node tests 19 passed (title updated). Regenerated
+  `docs/demo/index.html`, `crew/causelens/ui/console.html`, `ui/dist/index.mjs`. Full suite once: 1,419 passed (243 s). Ruff and
+  `package_crew_app.py --check` passed. App version unchanged (0.1.10); not republished or installed.

@@ -36,7 +36,7 @@ from causelens.sim.generate import generate
 from causelens.ui import STEP_KEYS, build_view, render_html, wording
 from causelens.ui import render as render_module
 from causelens.ui import view as view_module
-from causelens.ui.format import fmt_bounds, fmt_traced
+from causelens.ui.format import exact, fmt_bounds, fmt_traced
 from causelens.ui.render import forest_svg, timeline_svg
 from causelens.ui.view import MAX_WATERFALL_ROWS, TimelinePanel
 
@@ -385,7 +385,7 @@ def test_every_step_has_a_section_and_every_source_link_has_a_target(reference_p
     assert {f"step-{k}" for k in STEP_KEYS} <= ids
     hrefs = set(re.findall(r'href="#([^"]+)"', reference_page))
     assert hrefs <= ids and {f"call-{n}" for n in range(1, 14)} <= hrefs
-    assert reference_page.count("<section") == 6 and reference_page.count("<h1>") == 1
+    assert reference_page.count("<section") == 7 and reference_page.count("<h1") == 1  # six steps and the summary; one page heading
 
 
 def shown_numbers(page: str) -> set[str]:
@@ -504,7 +504,9 @@ def test_the_headline_falls_back_to_the_localized_label_and_keeps_broader_segmen
 
 def test_static_wording_follows_the_scientist_rules(reference_page, reference_view, reference_run):
     # The separately tested headline may use causal wording only when the same identification checks allow its attribution.
-    visible = " ".join(parse(reference_page.replace(render_module.headline_html(reference_view), "", 1)).text)
+    # The cause tile follows the headline's rule (render.attribution), so it is set aside the same way.
+    page = reference_page.replace(render_module.headline_html(reference_view), "", 1).replace(render_module.cause_tile(reference_view), "", 1)
+    visible = " ".join(parse(page).text)
     # strip everything a tool or a validated reasoner wrote, then check what the console itself says
     sources = [str(t.value) for t in iter_traced(reference_view) if isinstance(t, Traced) and isinstance(t.value, str)]
     sources += [s.text for s in reference_run.result.statements]
@@ -721,3 +723,144 @@ def test_a_date_with_no_data_is_listed_on_the_page_and_the_line_stops_there(tmp_
     assert shown_numbers(page) <= allowed_tokens(view, inv.state)
     clean = " ".join(parse(render_html(build_view(run(*write_frames(tmp_path, *generate(42)[:2]))))).text)
     assert "Dates with no data" not in clean
+
+
+# --------------------------------------------------------------------------- the summary at the top of the page
+
+def summary_part(page: str) -> str:
+    return re.search(r'<section class="summary".*?</section>', page, re.DOTALL).group(0)
+
+
+def tile(page: str, label: str) -> str:
+    return re.search(r'<div class="tile"><h2>' + re.escape(label) + r"</h2>.*?</div>", summary_part(page), re.DOTALL).group(0)
+
+
+def plain_text(html: str) -> str:
+    """Visible text with source superscripts removed and no space left before punctuation where one stood."""
+    return re.sub(r"\s+([:.,;)])", r"\1", " ".join(" ".join(parse(html).text).split()))
+
+
+def tile_value(page: str, label: str) -> str:
+    return plain_text(tile(page, label).split("</h2>", 1)[1])
+
+
+def sources_in(html: str) -> list[int]:
+    return [int(n) for n in re.findall(r'<sup class="src"><a href="#call-(\d+)"', html)]
+
+
+def test_the_summary_comes_first_with_the_page_title_and_the_recorded_question(reference_page, reference_run):
+    header = reference_page.split("<header>", 1)[1]
+    assert header.startswith('<section class="summary" aria-labelledby="summary-title"><h1 id="summary-title">CauseLens · Metric Autopsy</h1>')
+    assert f'<p class="subtitle">{reference_run.result.question}</p>' in summary_part(reference_page)
+    assert reference_run.result.question == "Why did checkout conversion fall?"
+    assert "<title>CauseLens · Metric Autopsy</title>" in reference_page
+    # the rest of the header follows unchanged, the question now as a second-level heading
+    assert summary_part(reference_page) + f"<h2>{reference_run.result.question}</h2>" + render_module.headline_html(build_view(reference_run)) in reference_page
+
+
+def test_the_change_tile_is_the_recorded_before_and_after_rate(reference_page, reference_run):
+    c = reference_run.result.confirmed_change
+    html = tile(reference_page, "What changed")
+    text = tile_value(reference_page, "What changed")
+    assert text.startswith(f"{fmt_bounds(c.pre_conversion)[0]} → {fmt_bounds(c.post_conversion)[0]}")
+    assert sources_in(html) == [c.pre_conversion.call, c.post_conversion.call]
+    assert f"exact: {c.pre_conversion.estimate!r};" in html and f"exact: {c.post_conversion.estimate!r};" in html
+
+
+def test_the_where_tile_is_the_recorded_top_segment(reference_page, reference_run):
+    seg = reference_run.result.localization.segments[0]
+    html = tile(reference_page, "Where")
+    assert str(seg.value) == "device=mobile, browser=safari" and "mobile Safari" in " ".join(parse(html).text)
+    assert f"exact: {exact(seg.value)}; {seg.path}" in html and sources_in(html) == [seg.call]
+
+
+def test_the_cause_tile_is_the_eligible_candidate_with_its_tool_reported_strength(reference_page, reference_run, reference_view):
+    candidate = next(c for c in reference_run.result.candidates if c.verdict.value == "supported")
+    html = tile(reference_page, "Most likely cause")
+    text = tile_value(reference_page, "Most likely cause")
+    assert text == f"{candidate.event.value} Evidence strength: {candidate.evidence_strength.value}"
+    assert candidate.evidence_strength.value == reference_run.result.evidence.strength == "moderate"
+    assert sources_in(html) == [candidate.event.call, candidate.evidence_strength.call]
+    assert render_module.attribution(reference_view)[0] is candidate  # the headline's rule picked the same event
+
+
+def test_the_next_step_tile_is_the_recorded_experiment_and_its_duration(reference_page, reference_run):
+    x = reference_run.result.recommended_experiment
+    html = tile(reference_page, "Recommended next step")
+    text = tile_value(reference_page, "Recommended next step")
+    assert text == f"{x.intervention.value} Expected duration: {x.duration_days.value} days of observed traffic"
+    assert x.duration_days.path.endswith("/plan/duration_days") and sources_in(html) == [x.intervention.call, x.duration_days.call]
+
+
+@pytest.mark.parametrize("case", ["incomplete", "no_estimate"])
+def test_the_cause_tile_stays_neutral_whenever_the_headline_does(reference_view, case):
+    r = reference_view.result
+    if case == "incomplete":
+        r = r.model_copy(update={"status": "stopped_change_not_confirmed"})
+    else:
+        r = r.model_copy(update={"causal_estimates": []})
+    v = reference_view.model_copy(update={"result": r})
+    neutral = render_module.attribution(v)
+    assert isinstance(neutral, str)
+    html = render_module.cause_tile(v)
+    text = " ".join(parse(html).text)
+    assert "Leading explanation" in text and neutral in text and "Checkout v4.2" not in text and "cause" not in text.lower()
+    assert neutral in " ".join(parse(render_module.headline_html(v)).text)
+    assert "Evidence strength is" not in render_module.summary_html(v)
+
+
+def test_the_strength_sentence_restates_the_tools_ambiguity_note_in_plain_words(reference_page, reference_run):
+    candidate = next(c for c in reference_run.result.candidates if c.verdict.value == "supported")
+    note = str(candidate.attribution_note.value)
+    assert note.startswith("release attribution is ambiguous: Homepage hero refresh at lag 1 and Checkout v4.2 at lag 0 both begin on 2026-10-14")
+    html = re.search(r'<p class="plain">Evidence strength is .*?</p>', summary_part(reference_page)).group(0)
+    text = plain_text(html)
+    assert text == ("Evidence strength is moderate: Homepage hero refresh may have taken effect on the same day as Checkout v4.2 (2026-10-14), "
+                    "so the data cannot tell the two apart.")
+    for part in ("Homepage hero refresh", "Checkout v4.2", "2026-10-14"):
+        assert part in note  # every name and the date come from the tool's note
+    assert sources_in(html) == [candidate.evidence_strength.call, candidate.attribution_note.call]
+    assert not CAUSAL_WORDS.search(text) and "lag" not in text.lower() and "difference-in-differences" not in text.lower()
+
+
+def test_an_ambiguity_note_of_another_form_is_quoted_rather_than_rewritten(reference_run):
+    candidate = next(c for c in reference_run.result.candidates if c.verdict.value == "supported")
+    odd = candidate.model_copy(update={"attribution_note": candidate.attribution_note.model_copy(update={"value": "release attribution is ambiguous in some other way"})})
+    text = " ".join(parse(render_module.strength_sentence(odd)).text)
+    assert "release attribution is ambiguous in some other way" in text and "may have taken effect" not in text
+    plain = candidate.model_copy(update={"attribution_ambiguous": candidate.attribution_ambiguous.model_copy(update={"value": False})})
+    assert render_module.strength_sentence(plain) == ""
+
+
+def test_the_technical_wording_sits_in_the_assumptions_section_only(reference_page, reference_view):
+    headline = render_module.headline_html(reference_view)
+    outside, details = headline.split("<details>", 1)
+    assert "Difference-in-differences" not in outside and "lag" not in outside
+    assert "Difference-in-differences, conditional on evaluated lag" in details and "Assumptions behind this attribution" in details
+    summary_text = " ".join(parse(summary_part(reference_page)).text).lower()
+    assert "difference-in-differences" not in summary_text and not re.search(r"\blag\b", summary_text)
+
+
+def test_the_summary_chart_reuses_the_timeline_with_the_flagged_day_and_release_dates_marked(reference_page, reference_view):
+    panel = next(s.timeline for s in reference_view.steps if s.timeline is not None and s.timeline.points)
+    fig = re.search(r"<figure>.*?</figure>", summary_part(reference_page), re.DOTALL).group(0)
+    assert fig.startswith("<figure>" + timeline_svg(panel, uid="sum", compact=True))
+    assert 'aria-labelledby="sum-t sum-d"' in fig and 'id="sum-t"' in fig
+    ids = re.findall(r'id="([^"]+)"', reference_page)
+    assert len(ids) == len(set(ids)), "no duplicated id"
+    points = [pt for pt in panel.points if pt.conversion is not None]
+    assert fig.count("<circle") == len(points)  # every logged day, the excluded one included
+    for d in panel.excluded:
+        assert f"{wording.EXCLUDED_DAY} {fmt_traced(d)}" in fig and f"{wording.FLAGGED_DAY} " in fig
+    for k, ev in enumerate(panel.events):
+        assert f"<title>{chr(ord('A') + k)}: {fmt_traced(ev.name)}, {fmt_traced(ev.event_date)}" in fig
+    caption = plain_text(fig.split("</svg>", 1)[1])
+    assert caption == "Daily conversion. A: Homepage hero refresh on 2026-10-13; B: Checkout v4.2 on 2026-10-14; flagged data-quality day 2026-09-20."
+    assert "change point" not in fig  # the compact chart leaves the change point and window bands to step 2
+
+
+def test_every_summary_value_carries_a_source_reference_that_the_toggle_controls(reference_page, reference_run):
+    summary = summary_part(reference_page)
+    assert len(sources_in(summary)) >= 12 and set(sources_in(summary)) <= {c.seq for c in reference_run.state.log}
+    assert reference_page.index('<input type="checkbox" id="show-src">') < reference_page.index('<section class="summary"') < reference_page.index("</header>")
+    assert '<div class="headline"' not in summary  # summary superscripts are not headline superscripts: the toggle shows them

@@ -7,6 +7,7 @@ text is escaped. Colour is never the only carrier of meaning (verdicts, strength
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from html import escape
 
@@ -48,8 +49,11 @@ nav li a{display:block;padding:6px 10px;border:1px solid var(--line);border-radi
 .strength{border:2px solid currentColor;border-radius:8px;padding:10px 14px;margin:12px 0;background:var(--card)}
 dl.facts{display:grid;grid-template-columns:minmax(220px,max-content) 1fr;gap:4px 16px;margin:.5rem 0}dl.facts dt{color:var(--mute)}dl.facts dd{margin:0}
 .num{font-variant-numeric:tabular-nums}sup.src{font-size:.7rem;margin-left:1px}sup.src a{text-decoration:none;color:var(--mute)}
-#show-src{margin:14px 6px 0 max(20px,calc(50% - 500px));width:1rem;height:1rem;vertical-align:middle}#show-src:focus-visible{outline:2px solid var(--pos);outline-offset:2px}
-label[for=show-src]{display:inline-block;margin-top:14px;vertical-align:middle;color:var(--mute);cursor:pointer}
+body{position:relative}#show-src{position:absolute;top:44px;right:calc(max(20px,calc(50% - 500px)) + 20px);margin:0;width:1rem;height:1rem}#show-src:focus-visible{outline:2px solid var(--pos);outline-offset:2px}
+label[for=show-src]{position:absolute;top:41px;right:calc(max(20px,calc(50% - 500px)) + 20px + 1.5rem);color:var(--mute);cursor:pointer;font-size:.9rem}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:8px 0 18px}.summary h1{font-size:1.6rem;margin:0;padding-right:14rem}.summary .subtitle{color:var(--mute);font-size:1.1rem;margin:.1rem 0 .8rem}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:.4rem 0}.tile{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}.tile h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 .3rem;font-weight:600}.tile .value{font-size:1.15rem;font-weight:600;margin:0}.tile:last-child .value{font-size:.95rem;font-weight:500}.tile p{margin:.25rem 0;font-size:.9rem}
+.summary .plain{margin:.6rem 0}.summary figure{margin:.4rem 0 0}.summary svg{max-width:620px}.summary figcaption{font-size:.85rem;color:var(--mute)}
 sup.src{display:none}#show-src:checked~header sup.src,#show-src:checked~main sup.src,#show-src:checked~footer sup.src{display:inline}
 .headline sup.src,#show-src:checked~header .headline sup.src{display:none}
 blockquote.tool{margin:.5rem 0;padding:.3rem .8rem;border-left:3px solid var(--line);color:var(--ink)}
@@ -60,7 +64,7 @@ th{color:var(--mute);font-weight:600}svg{max-width:100%;height:auto;display:bloc
 svg .axis{stroke:#8b94a3;stroke-width:1}svg .zero{stroke:var(--ink);stroke-dasharray:4 3;stroke-width:1}
 ul.plain{margin:.3rem 0;padding-left:1.2rem}details{margin:.4rem 0}summary{cursor:pointer}
 code,dd,li,blockquote,p{overflow-wrap:anywhere}
-@media (max-width:640px){header,main,footer{padding:10px 12px}section.step{padding:12px}dl.facts{grid-template-columns:1fr;gap:0}
+@media (max-width:640px){#show-src,label[for=show-src]{position:static;margin:12px 6px 0 12px}.summary h1{padding-right:0}.tiles{grid-template-columns:1fr}header,main,footer{padding:10px 12px}section.step{padding:12px}dl.facts{grid-template-columns:1fr;gap:0}
 dl.facts dd{margin-bottom:.5rem}table{display:block;overflow-x:auto;max-width:100%}h1{font-size:1.25rem}nav ol{gap:6px}}
 """
 
@@ -126,7 +130,8 @@ def _scale(lo: float, hi: float, width: float, left: float):
     return lambda v: left + (v - lo) / span * width
 
 
-def timeline_svg(p: TimelinePanel) -> str:
+def timeline_svg(p: TimelinePanel, *, uid: str = "tl", compact: bool = False) -> str:
+    """The daily-conversion timeline. ``compact`` (the summary's small chart) draws only the days, the excluded days and the events."""
     dates = [d for d in (p.first, p.last, p.best_date, *p.plausible, *p.excluded) if d is not None]
     dates += [x for ev in p.events for x in (ev.event_date, ev.onset_date)]
     dates += [pt.date for pt in p.points]
@@ -137,7 +142,7 @@ def timeline_svg(p: TimelinePanel) -> str:
         return ""
     lo, hi = min(_ord(d) for d in dates), max(_ord(d) for d in dates) + 1
     x = _scale(lo, hi, W - 40, 20)
-    top, bottom = 34, 190
+    top, bottom = (10, 110) if compact else (34, 190)
     levels = [b.level for b in (p.pre, p.post) if b and b.level]
     daily = [pt for pt in p.points if pt.conversion is not None]
     values = [float(pt.conversion.value) for pt in daily if pt.conversion is not None]  # type: ignore[arg-type]
@@ -148,11 +153,11 @@ def timeline_svg(p: TimelinePanel) -> str:
         vmin, vmax = min(values), max(values)
         pad = (vmax - vmin) * 0.12 or 1.0
         y = _scale(vmin - pad, vmax + pad, -(bottom - top), bottom)  # larger values higher up
-    if len(p.plausible) == 2:
+    if len(p.plausible) == 2 and not compact:
         a, b = x(_ord(p.plausible[0])), x(_ord(p.plausible[1]) + 1)
         parts.append(f'<rect x="{a:.1f}" y="{top}" width="{max(b - a, 2):.1f}" height="{bottom - top}" fill="#f4d9a8" opacity=".6"><title>{e(wording.PLAUSIBLE_RANGE)}</title></rect>')
     for band, colour in ((p.pre, "#6b7a90"), (p.post, "#1b5fa8")):
-        if band is None or band.level is None or y is None:
+        if band is None or band.level is None or y is None or compact:
             continue
         a, b = x(_ord(band.start)), x(_ord(band.end) + 1)
         lv = band.level
@@ -188,7 +193,7 @@ def timeline_svg(p: TimelinePanel) -> str:
             else:
                 parts.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2.4" fill="#1d2330"><title>{e(tip)}</title></circle>')
         ordinary = [pt for pt in daily if pt.status.value == "ok"]
-        if ordinary:
+        if ordinary and not compact:
             for pt, anchor, dy in ((max(ordinary, key=lambda q: float(q.conversion.value)), "middle", -8),  # type: ignore[union-attr, arg-type]
                                    (min(ordinary, key=lambda q: float(q.conversion.value)), "middle", 16)):  # type: ignore[union-attr, arg-type]
                 parts.append(f'<text x="{x(_ord(pt.date) + 0.5):.1f}" y="{y(float(pt.conversion.value)) + dy:.1f}" text-anchor="{anchor}">'  # type: ignore[union-attr, arg-type]
@@ -198,7 +203,7 @@ def timeline_svg(p: TimelinePanel) -> str:
             if band and band.level:
                 parts.append(f'<text x="{(x(_ord(band.start)) + x(_ord(band.end) + 1)) / 2:.1f}" y="{y(band.level.upper) - 6:.1f}" text-anchor="middle">'
                              f"{e(band.label)}: {e(fmt_bounds(band.level)[0])}</text>")
-    if p.best_date is not None:
+    if p.best_date is not None and not compact:
         bx = x(_ord(p.best_date) + 0.5)
         parts.append(f'<line x1="{bx:.1f}" x2="{bx:.1f}" y1="{top - 8}" y2="{bottom}" stroke="#b3261e" stroke-width="2" stroke-dasharray="5 3"><title>change point {e(fmt_traced(p.best_date))}</title></line>')
         parts.append(f'<text x="{bx:.1f}" y="{top - 14}" text-anchor="middle" fill="#b3261e">change point {e(fmt_traced(p.best_date))}</text>')
@@ -216,8 +221,11 @@ def timeline_svg(p: TimelinePanel) -> str:
     if p.last is not None:
         parts.append(f'<text x="{W - 20}" y="{bottom + 46}" text-anchor="end">{e(fmt_traced(p.last))}</text>')
     desc = "; ".join(f"{b.label} window level {fmt_bounds(b.level)[0]}" for b in (p.pre, p.post) if b and b.level)
-    return (f'<svg viewBox="0 0 {W} {bottom + 56}" role="img" aria-labelledby="tl-t tl-d"><title id="tl-t">{e(wording.TIMELINE_TITLE)}</title>'
-            f'<desc id="tl-d">{e(desc)}</desc>{"".join(parts)}</svg>')
+    title = wording.SUMMARY_CHART_TITLE if compact else wording.TIMELINE_TITLE
+    if compact:
+        desc = wording.SUMMARY_CHART_DESC
+    return (f'<svg viewBox="0 0 {W} {bottom + 56}" role="img" aria-labelledby="{uid}-t {uid}-d"><title id="{uid}-t">{e(title)}</title>'
+            f'<desc id="{uid}-d">{e(desc)}</desc>{"".join(parts)}</svg>')
 
 
 def waterfall_svg(p: WaterfallPanel) -> str:
@@ -429,30 +437,126 @@ def _headline_segment(t: Traced) -> str:
     return f'<span class="num" title="{tip}">{e(label)}</span>{src(t.call)}'
 
 
-def headline_html(v: ConsoleView) -> str:
-    """Summarize only an eligible attribution; incomplete or unchecked runs stay neutral."""
+def attribution(v: ConsoleView) -> tuple[CandidateFinding, CausalEstimate, Traced | None] | str:
+    """The one eligible attribution (supported candidate, its allowed difference-in-differences estimate, its focal segment), or the
+    neutral wording to show instead. The headline and the summary's cause tile both use this, so they can never disagree."""
     r = v.result
     if r.status != "completed":
-        return '<div class="headline"><p><strong>Investigation incomplete</strong></p></div>'
+        return "Investigation incomplete"
     supported = [c for c in r.candidates if c.verdict.value == "supported"]
     if len(supported) != 1:
-        text = "No supported explanation" if not supported else "No single explanation established"
-        return f'<div class="headline"><p><strong>{text}</strong></p></div>'
+        return "No supported explanation" if not supported else "No single explanation established"
     candidate = supported[0]
     estimates = [x for x in r.causal_estimates if x.event.value == candidate.event.value and x.claim.event == candidate.event.value
                  and x.claim.allowed and x.design == "difference-in-differences" and x.effect_pp is not None]
     if len(estimates) != 1 or r.evidence.strength not in ("strong", "moderate"):
-        return '<div class="headline"><p><strong>Attribution not established</strong></p></div>'
+        return "Attribution not established"
     estimate = estimates[0]
     focal = estimate.focal if str(estimate.focal.value).strip() else None
     if focal is None and r.localization is not None and len(r.localization.segments) == 1:
         focal = r.localization.segments[0]
+    return candidate, estimate, focal
+
+
+def headline_html(v: ConsoleView) -> str:
+    """Summarize only an eligible attribution; incomplete or unchecked runs stay neutral. The technical qualification (design, evaluated
+    lag, onset, the tool's ambiguity note) sits in the Assumptions section."""
+    a = attribution(v)
+    if isinstance(a, str):
+        return f'<div class="headline"><p><strong>{a}</strong></p></div>'
+    candidate, estimate, focal = a
     segment = f" · {_headline_segment(focal)}" if focal is not None else ""
-    assumptions = "".join(f"<li>{num(a)}</li>" for a in estimate.assumptions)
+    assumptions = "".join(f"<li>{num(x)}</li>" for x in estimate.assumptions)
+    technical = (f'<p class="caveat">Difference-in-differences, conditional on evaluated lag {num(candidate.lag_days)} '
+                 f'(onset {num(candidate.onset_date)}); evidence strength: {e(v.result.evidence.strength)}. {num(candidate.attribution_note)}</p>')
     return (f'<div class="headline" role="group" aria-label="Investigation headline"><p><strong>Likely cause: {num(candidate.event)}{segment}</strong></p>'
-            f'<p class="caveat">Difference-in-differences, conditional on evaluated lag {num(candidate.lag_days)} '
-            f'(onset {num(candidate.onset_date)}); evidence strength: {e(r.evidence.strength)}. {num(candidate.attribution_note)}</p>'
-            f'<details><summary>Assumptions behind this attribution</summary><ul class="plain">{assumptions}</ul></details></div>')
+            f'<details><summary>Assumptions behind this attribution</summary>{technical}<ul class="plain">{assumptions}</ul></details></div>')
+
+
+# --------------------------------------------------------------------------- summary
+
+AMBIGUITY = re.compile(r"^release attribution is ambiguous: (?P<a>.+?) at lag \d+ and (?P<b>.+?) at lag \d+ both begin on (?P<date>\d{4}-\d{2}-\d{2});")
+
+
+def point_html(i: TracedInterval) -> str:
+    """An interval's estimate alone, with its source; the interval and the exact values are in the tooltip."""
+    est, lo, hi, level = fmt_bounds(i)
+    tip = e(f"exact: {i.estimate!r}; {level} interval {lo} to {hi}; {i.path}")
+    return f'<span class="num" title="{tip}">{e(est)}</span>{src(i.call)}'
+
+
+def strength_sentence(candidate: CandidateFinding) -> str:
+    """One plain sentence on the evidence strength, rewritten from the tool's own ambiguity note; the note is quoted when it does not
+    have the expected form. Names and the date are taken from the note, so the sentence carries the note's source."""
+    note = candidate.attribution_note
+    strength = num(candidate.evidence_strength) if candidate.evidence_strength is not None else ""
+    ambiguous = candidate.attribution_ambiguous.value in (True, "True", "true")
+    m = AMBIGUITY.match(str(note.value)) if ambiguous else None
+    if m is None:
+        return f'<p class="plain">Evidence strength {strength}: {num(note)}</p>' if ambiguous else ""
+    event = str(candidate.event.value)
+    other = m["b"] if m["a"] == event else m["a"]
+    return (f'<p class="plain">Evidence strength is {strength}: {e(other)} may have taken effect on the same day as {e(event)} '
+            f'({e(m["date"])}), so the data cannot tell the two apart.{src(note.call)}</p>')
+
+
+def _tile(label: str, value: str, detail: str = "") -> str:
+    return f'<div class="tile"><h2>{e(label)}</h2><p class="value">{value}</p>{detail}</div>'
+
+
+def change_tile(v: ConsoleView) -> str:
+    c = v.result.confirmed_change
+    if c is None or c.pre_conversion is None or c.post_conversion is None:
+        return _tile(wording.TILE_CHANGE, f'<span class="mute">{e(wording.NOT_AVAILABLE)}</span>')
+    return _tile(wording.TILE_CHANGE, f"{point_html(c.pre_conversion)} → {point_html(c.post_conversion)}", f'<p class="mute">{e(wording.TILE_CHANGE_DETAIL)}</p>')
+
+
+def where_tile(v: ConsoleView) -> str:
+    loc = v.result.localization
+    if loc is None or not loc.segments:
+        reason = num(loc.reason_if_not_localized) if loc is not None and loc.reason_if_not_localized is not None else e(wording.NOT_AVAILABLE)
+        return _tile(wording.TILE_WHERE, f'<span class="mute">{e(wording.NOT_LOCALIZED)}</span>', f'<p class="mute">{reason}</p>')
+    return _tile(wording.TILE_WHERE, _headline_segment(loc.segments[0]), f'<p class="mute">{e(wording.TILE_WHERE_DETAIL)}</p>')
+
+
+def cause_tile(v: ConsoleView) -> str:
+    """The cause tile names an event only under the headline's rule (see ``attribution``); otherwise it is neutral."""
+    a = attribution(v)
+    r = v.result
+    if isinstance(a, str):
+        strength = f"{e(r.evidence.strength)}{src(r.evidence.source_call) if r.evidence.source_call else ''}"
+        return _tile(wording.TILE_EXPLANATION, e(a), f"<p>Evidence strength: {strength}</p>")
+    candidate, _, _ = a
+    strength = num(candidate.evidence_strength) if candidate.evidence_strength is not None else e(r.evidence.strength)
+    return _tile("Most likely cause", num(candidate.event), f"<p>Evidence strength: {strength}</p>")
+
+
+def next_step_tile(v: ConsoleView) -> str:
+    x = v.result.recommended_experiment
+    if x is None or x.intervention is None:
+        return _tile(wording.TILE_NEXT, f'<span class="mute">{e(v.result.experiment_note or wording.NOT_AVAILABLE)}</span>')
+    duration = f'<p>{e(wording.TILE_DURATION)}: {num(x.duration_days)} days of observed traffic</p>' if x.duration_days is not None else ""
+    return _tile(wording.TILE_NEXT, num(x.intervention), duration)
+
+
+def summary_chart_html(v: ConsoleView) -> str:
+    panel = next((s.timeline for s in v.steps if s.timeline is not None and s.timeline.points), None)
+    if panel is None:
+        return ""
+    marks = [f"{chr(ord('A') + k)}: {num(ev.name)} on {num(ev.event_date)}" for k, ev in enumerate(panel.events)]
+    marks += [f"{e(wording.FLAGGED_DAY)} {num(d)}" for d in panel.excluded]
+    caption = f'<figcaption>{e(wording.SUMMARY_CHART_TITLE)}{src(panel.points[0].date.call)}. {"; ".join(marks)}.</figcaption>'
+    return f"<figure>{timeline_svg(panel, uid='sum', compact=True)}{caption}</figure>"
+
+
+def summary_html(v: ConsoleView) -> str:
+    """The top of the page: title, the question, four tiles, one plain sentence on the evidence strength and a small daily chart.
+    Every value is a traced value from the recorded result, with its source reference (shown with the source toggle)."""
+    a = attribution(v)
+    sentence = strength_sentence(a[0]) if not isinstance(a, str) else ""
+    tiles = change_tile(v) + where_tile(v) + cause_tile(v) + next_step_tile(v)
+    return (f'<section class="summary" aria-labelledby="summary-title"><h1 id="summary-title">{e(wording.SUMMARY_TITLE)}</h1>'
+            f'<p class="subtitle">{e(v.result.question)}</p><div class="tiles">{tiles}</div>{sentence}{summary_chart_html(v)}</section>')
 
 
 def header_html(v: ConsoleView) -> str:
@@ -460,7 +564,7 @@ def header_html(v: ConsoleView) -> str:
     strength = r.evidence
     base = f" (base assessment: {e(strength.base_strength)}; see the reasons)" if strength.base_strength and strength.base_strength != strength.strength else ""
     reasons = "".join(f"<li>{num(x)}</li>" for x in strength.reasons)
-    parts = [f"<h1>{e(r.question)}</h1>", headline_html(v),
+    parts = [summary_html(v), f"<h2>{e(r.question)}</h2>", headline_html(v),
              f'<p>Run status: {chip("st", "done" if r.status == "completed" else "stopped")} <span class="mute">{e(r.status.replace("_", " "))}</span></p>']
     if r.status != "completed":
         parts.append(f'<div class="banner stop"><strong>The investigation stopped</strong>{" at the " + e(r.stopped_stage) + " stage" if r.stopped_stage else ""}. '

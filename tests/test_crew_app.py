@@ -286,7 +286,7 @@ def test_the_page_labels_the_static_console_and_does_not_present_it_as_agent_out
 def test_the_built_page_matches_the_source_imports():
     built = (APP / "ui" / "dist" / "index.mjs").read_text()
     assert 'from "@kirocrew/app-sdk"' in built and "ChatEmbed" in built and "useChatLauncher" in built and "Static reference result" in built
-    assert "srcDoc" in built and "CauseLens investigation" in built and 'href="#call-1"' in built  # the console is inlined in the bundle
+    assert "srcDoc" in built and "CauseLens · Metric Autopsy" in built and 'href="#call-1"' in built  # the console is inlined in the bundle
     assert "export {" in built and "default" in built
     assert MANIFEST["permissions"]["api"] == ["/api/chat"]  # the chat embed's documented grant, nothing else
 
